@@ -61,12 +61,6 @@ Acesse:
 
 **Falha:** preencha o campo "Valor total simulado" com um valor negativo (ex.: `-1,00`). O status final será `PAGAMENTO_FALHOU` e nenhuma nota fiscal será gerada.
 
-Também é possível rodar:
-
-```bash
-powershell -ExecutionPolicy Bypass -File scripts/demo.ps1
-```
-
 ## Dados
 
 `data/produtos.json` e `data/enderecos.json` são os arquivos originais da atividade e são montados somente leitura nos containers.
