@@ -1,0 +1,14 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: produtos-service
+
+app:
+  data:
+    dir: ${DATA_DIR:./data}
+
+logging:
+  level:
+    produtos: INFO

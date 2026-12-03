@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pedido - Loja Web</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 32px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+        }
+
+        h1 { margin: 0 0 4px; font-size: 24px; }
+        .subtitulo { color: var(--muted); margin: 0 0 24px; font-size: 14px; }
+
+        .status-card {
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 22px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+        }
+
+        .status-card.aguardando { border-color: #fcd34d; background: #fffbeb; }
+        .status-card.concluida { border-color: #86efac; background: #f0fdf4; }
+        .status-card.falhou { border-color: #fca5a5; background: #fef2f2; }
+
+        .status-label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+        .status-valor { font-size: 21px; font-weight: 800; margin-top: 4px; }
+
+        .status-card.aguardando .status-valor { color: var(--warning); }
+        .status-card.concluida .status-valor { color: var(--success); }
+        .status-card.falhou .status-valor { color: var(--danger); }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #fcd34d;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: girar .8s linear infinite;
+            margin-right: 8px;
+            vertical-align: -2px;
+        }
+
+        @keyframes girar { to { transform: rotate(360deg); } }
+
+        h2 { font-size: 17px; margin: 24px 0 10px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        td, th { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+        th { color: var(--muted); font-weight: 600; }
+        .direita { text-align: right; }
+
+        .total { font-size: 18px; font-weight: 800; text-align: right; margin-top: 12px; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+        .info { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+        .info .rotulo { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+        .info .valor { font-weight: 700; margin-top: 3px; word-break: break-word; }
+
+        .destaque { border-left: 4px solid var(--primary); background: #eff6ff; padding: 12px 14px; border-radius: 6px; margin-top: 16px; font-size: 14px; }
+        .destaque.falha { border-left-color: var(--danger); background: #fef2f2; }
+
+        .muted { color: var(--muted); font-size: 13px; }
+        a { color: var(--primary); text-decoration: none; font-weight: 600; }
+        .rodape { margin-top: 26px; display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Pedido <span th:text="${#strings.substring(compra.id, 0, 8)}">00000000</span></h1>
+    <p class="subtitulo">
+        Acompanhe abaixo o processamento. A página consulta o status a cada 3 segundos.
+        <span th:text="'ID completo: ' + ${compra.id}"></span>
+    </p>
+
+    <div class="status-card" id="status-card" th:classappend="${compra.status.name().toLowerCase()}">
+        <div class="status-label">Status da compra</div>
+        <div class="status-valor" id="status-valor">
+            <span class="spinner" id="spinner"></span>
+            <span id="status-texto" th:text="${compra.status.descricao}">Aguardando pagamento</span>
+        </div>
+        <div class="muted" id="status-detalhe">
+            A Loja Web gravou a compra no MongoDB. O evento gerado pelo banco iniciou a coreografia.
+        </div>
+    </div>
+
+    <div class="destaque falha" id="motivo-falha" th:if="${compra.motivoFalha}" th:text="${compra.motivoFalha}"></div>
+
+    <h2>Itens</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Produto</th>
+            <th class="direita">Qtd.</th>
+            <th class="direita">Preço</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="item : ${compra.itens}">
+            <td th:text="${item.nome}">Produto</td>
+            <td class="direita" th:text="${item.quantidade}">1</td>
+            <td class="direita"
+                th:text="'R$ ' + ${#numbers.formatDecimal(item.preco, 1, 'POINT', 2, 'COMMA')}">R$ 0,00</td>
+        </tr>
+        </tbody>
+    </table>
+    <div class="total"
+         th:text="'Total: R$ ' + ${#numbers.formatDecimal(compra.valorTotal, 1, 'POINT', 2, 'COMMA')}">
+        Total: R$ 0,00
+    </div>
+
+    <h2>Entrega</h2>
+    <div class="info-grid">
+        <div class="info">
+            <div class="rotulo">Endereço</div>
+            <div class="valor" th:text="${compra.endereco.logradouro} + ', ' + ${compra.endereco.numero}">Rua</div>
+        </div>
+        <div class="info">
+            <div class="rotulo">Cidade/UF</div>
+            <div class="valor" th:text="${compra.endereco.cidade} + ' - ' + ${compra.endereco.estado}">Cidade</div>
+        </div>
+        <div class="info">
+            <div class="rotulo">CEP</div>
+            <div class="valor" th:text="${compra.endereco.cep}">00000000</div>
+        </div>
+        <div class="info">
+            <div class="rotulo">E-mail</div>
+            <div class="valor" th:text="${compra.email}">email</div>
+        </div>
+    </div>
+
+    <div class="destaque" id="nota-fiscal" th:if="${compra.numeroNota}">
+        <strong>Nota fiscal:</strong>
+        <span th:text="${compra.numeroNota}">000000000</span> —
+        chave <span th:text="${compra.chaveAcesso}">chave</span>
+    </div>
+
+    <div class="destaque" id="rastreio" th:if="${compra.codigoRastreio}">
+        <strong>Entrega:</strong> código de rastreio
+        <span th:text="${compra.codigoRastreio}">BR000</span>
+    </div>
+
+    <div class="destaque" id="concluida-info" th:if="${compra.status.name() == 'CONCLUIDA'}">
+        Compra concluída: nota fiscal gerada, estoque baixado, status atualizado pelo Gerenciador de Eventos
+        e entrega registrada. Os e-mails do fluxo foram enviados pelo serviço de e-mail.
+    </div>
+
+    <div class="rodape">
+        <a href="/">Voltar para a loja</a>
+        <span class="muted">Projeto 2 — Coreografia + RabbitMQ</span>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const compraId = /*[[${compra.id}]]*/ '';
+
+    const descricoes = {
+        AGUARDANDO_PAGAMENTO: 'Aguardando pagamento',
+        PAGAMENTO_FALHOU: 'Pagamento recusado',
+        CONCLUIDA: 'Compra concluída'
+    };
+
+    const detalhes = {
+        AGUARDANDO_PAGAMENTO: 'Aguardando o processamento dos eventos de pagamento, fiscal e estoque.',
+        PAGAMENTO_FALHOU: 'O pagamento foi recusado. A mensagem passou pela DLQ e o Gerenciador de Eventos atualizou o status.',
+        CONCLUIDA: 'Fluxo concluído: nota fiscal gerada, estoque baixado e entrega registrada.'
+    };
+
+    function atualizarStatus(compra) {
+        const card = document.getElementById('status-card');
+        card.classList.remove('aguardando', 'concluida', 'falhou');
+        card.classList.add(compra.status.toLowerCase());
+
+        document.getElementById('status-texto').textContent = descricoes[compra.status] || compra.status;
+        document.getElementById('status-detalhe').textContent = detalhes[compra.status] || '';
+
+        const spinner = document.getElementById('spinner');
+        if (compra.status !== 'AGUARDANDO_PAGAMENTO') {
+            spinner.style.display = 'none';
+        }
+
+        if (compra.motivoFalha) {
+            const motivo = document.getElementById('motivo-falha');
+            motivo.style.display = 'block';
+            motivo.textContent = compra.motivoFalha;
+        }
+
+        if (compra.numeroNota) {
+            const nota = document.getElementById('nota-fiscal');
+            nota.style.display = 'block';
+            nota.innerHTML = '<strong>Nota fiscal:</strong> ' + compra.numeroNota +
+                ' — chave ' + compra.chaveAcesso;
+        }
+
+        if (compra.codigoRastreio) {
+            const rastreio = document.getElementById('rastreio');
+            rastreio.style.display = 'block';
+            rastreio.innerHTML = '<strong>Entrega:</strong> código de rastreio ' + compra.codigoRastreio;
+        }
+
+        if (compra.status === 'CONCLUIDA') {
+            const info = document.getElementById('concluida-info');
+            info.style.display = 'block';
+        }
+    }
+
+    function consultar() {
+        fetch('/api/pedidos/' + compraId)
+            .then(function (response) { return response.json(); })
+            .then(function (compra) {
+                atualizarStatus(compra);
+                if (compra.status === 'AGUARDANDO_PAGAMENTO') {
+                    setTimeout(consultar, 3000);
+                }
+            })
+            .catch(function () { setTimeout(consultar, 3000); });
+    }
+
+    if (compraId) {
+        setTimeout(consultar, 1500);
+    }
+</script>
+</body>
+</html>

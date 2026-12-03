@@ -1,0 +1,17 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: mongo-event-gateway
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/ecommerce?replicaSet=rs0}
+  rabbitmq:
+    listener:
+      simple:
+        default-requeue-rejected: false
+
+logging:
+  level:
+    gateway: INFO

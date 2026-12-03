@@ -1,0 +1,14 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: cep-service
+
+app:
+  data:
+    dir: ${DATA_DIR:./data}
+
+logging:
+  level:
+    cep: INFO

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Loja Web - E-commerce (Projeto 2)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --bg: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 32px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+        }
+
+        header h1 { margin: 0 0 4px; font-size: 26px; }
+        header p { margin: 0 0 24px; color: var(--muted); }
+
+        .produto {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .produto input[type="checkbox"] { width: 18px; height: 18px; }
+
+        .produto img {
+            width: 56px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: var(--border);
+            flex-shrink: 0;
+        }
+
+        .produto-info { flex: 1; }
+        .produto-info strong { display: block; }
+        .produto-info small { color: var(--muted); }
+        .preco { font-weight: 700; white-space: nowrap; }
+        .estoque { color: var(--muted); font-size: 12px; }
+
+        h2 { margin-top: 28px; font-size: 19px; }
+
+        .form-group { margin-bottom: 14px; }
+
+        label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 5px; }
+
+        input[type="text"], input[type="email"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        input[readonly] { background: #f8fafc; color: #475569; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+        .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+        .erro {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        .total-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-top: 18px;
+            font-weight: 700;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 18px;
+        }
+
+        button:hover { background: var(--primary-dark); }
+
+        .simulacao {
+            margin-top: 18px;
+            padding: 14px;
+            border: 1px dashed #f59e0b;
+            border-radius: 8px;
+            background: #fffbeb;
+        }
+
+        .simulacao label { color: #92400e; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Catálogo de Produtos</h1>
+        <p>Loja Web (sistema legado) — o pedido é gravado no MongoDB e a compra segue por eventos no RabbitMQ.</p>
+    </header>
+
+    <div class="erro" th:if="${erro}" th:text="${erro}"></div>
+
+    <form th:action="@{/comprar}" th:object="${compraForm}" method="post">
+
+        <div th:each="produto : ${produtos}" class="produto">
+            <input type="checkbox"
+                   th:field="*{produtosIds}"
+                   th:value="${produto.id}"
+                   th:attr="data-preco=${produto.preco}">
+            <img th:src="${produto.urlImagem}" th:alt="${produto.nome}" loading="lazy">
+            <div class="produto-info">
+                <strong th:text="${produto.nome}">Produto</strong>
+                <div class="estoque" th:text="'Estoque: ' + ${produto.quantidadeEmEstoque}">Estoque</div>
+            </div>
+            <div class="preco"
+                 th:text="'R$ ' + ${#numbers.formatDecimal(produto.preco, 1, 'POINT', 2, 'COMMA')}">
+                R$ 0,00
+            </div>
+        </div>
+
+        <h2>Dados de entrega e pagamento</h2>
+
+        <div class="grid">
+            <div class="form-group">
+                <label for="cep">CEP</label>
+                <input type="text" id="cep" th:field="*{cep}" onblur="buscarCep()"
+                       placeholder="Ex.: 69088-020" required>
+                <div class="hint">Exemplos válidos: 69088-020 (Manaus), 01419-000 (São Paulo), 90230-060 (Porto Alegre).</div>
+            </div>
+            <div class="form-group">
+                <label for="numeroEndereco">Número</label>
+                <input type="text" id="numeroEndereco" th:field="*{numeroEndereco}" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="endereco">Logradouro (automático)</label>
+            <input type="text" id="endereco" readonly>
+        </div>
+
+        <div class="grid">
+            <div class="form-group">
+                <label for="bairro">Bairro (automático)</label>
+                <input type="text" id="bairro" readonly>
+            </div>
+            <div class="form-group">
+                <label for="cidade">Cidade/UF (automático)</label>
+                <input type="text" id="cidade" readonly>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="form-group">
+                <label for="numeroCartao">Número do cartão</label>
+                <input type="text" id="numeroCartao" th:field="*{numeroCartao}"
+                       placeholder="0000 0000 0000 0000" required>
+            </div>
+            <div class="form-group">
+                <label for="email">E-mail para notificações</label>
+                <input type="email" id="email" th:field="*{email}"
+                       placeholder="cliente@exemplo.com" required>
+            </div>
+        </div>
+
+        <div class="simulacao">
+            <label for="valorSimulado">Valor total simulado (opcional — teste da DLQ)</label>
+            <input type="text" id="valorSimulado" th:field="*{valorSimulado}"
+                   placeholder="Deixe vazio para usar o total do carrinho">
+            <div class="hint">
+                Informe um valor <strong>negativo</strong> (ex.: <code>-1,00</code>) para simular
+                falha no pagamento. Após as tentativas, a mensagem vai para
+                <code>fila.pagamento.dlq</code> e o status vira “Pagamento recusado”.
+            </div>
+        </div>
+
+        <div class="total-box">
+            <span>Total selecionado</span>
+            <span id="total">R$ 0,00</span>
+        </div>
+
+        <button type="submit">Confirmar compra</button>
+    </form>
+</div>
+
+<script>
+    function formatarBRL(valor) {
+        return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function atualizarTotal() {
+        let total = 0;
+        document.querySelectorAll('input[name="produtosIds"]:checked').forEach(function (checkbox) {
+            total += parseFloat(checkbox.dataset.preco || '0');
+        });
+        document.getElementById('total').textContent = formatarBRL(total);
+    }
+
+    document.querySelectorAll('input[name="produtosIds"]').forEach(function (checkbox) {
+        checkbox.addEventListener('change', atualizarTotal);
+    });
+    atualizarTotal();
+
+    function buscarCep() {
+        const cep = document.getElementById('cep').value.replace(/\D/g, '');
+        if (!cep) {
+            return;
+        }
+
+        document.getElementById('endereco').value = 'Buscando...';
+        document.getElementById('bairro').value = 'Buscando...';
+        document.getElementById('cidade').value = 'Buscando...';
+
+        fetch('/api/cep/' + cep)
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('CEP não encontrado');
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                document.getElementById('endereco').value = data.logradouro;
+                document.getElementById('bairro').value = data.bairro;
+                document.getElementById('cidade').value = data.cidade + ' - ' + data.estado;
+            })
+            .catch(function () {
+                document.getElementById('endereco').value = 'CEP não encontrado';
+                document.getElementById('bairro').value = '';
+                document.getElementById('cidade').value = '';
+            });
+    }
+</script>
+</body>
+</html>

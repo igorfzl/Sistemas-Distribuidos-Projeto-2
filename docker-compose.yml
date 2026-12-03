@@ -1,0 +1,202 @@
+name: ecommerce-projeto2
+
+x-rabbit: &rabbit
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_PORT: 5672
+  SPRING_RABBITMQ_USERNAME: guest
+  SPRING_RABBITMQ_PASSWORD: guest
+
+x-dependencias: &dependencias
+  rabbitmq:
+    condition: service_healthy
+  mongo-init:
+    condition: service_completed_successfully
+
+services:
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: ecommerce-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+  mongo:
+    image: mongo:7.0
+    container_name: ecommerce-mongo
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - mongo-data:/data/db
+
+  mongo-init:
+    image: mongo:7.0
+    container_name: ecommerce-mongo-init
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+    entrypoint:
+      - bash
+      - -c
+      - >
+        mongosh --host mongo:27017 --quiet --eval '
+        try { rs.status() }
+        catch (e) { rs.initiate({_id:"rs0",members:[{_id:0,host:"mongo:27017"}]}) }'
+
+  loja-web:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-loja-web
+    restart: unless-stopped
+    environment:
+      <<: *rabbit
+      JAR_NAME: loja-web-1.0.0.jar
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/ecommerce?replicaSet=rs0
+      PRODUTOS_URL: http://produtos-service:8082
+      CEP_URL: http://cep-service:8081
+    ports:
+      - "8080:8080"
+    depends_on: *dependencias
+
+  produtos-service:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-produtos
+    restart: unless-stopped
+    environment:
+      JAR_NAME: produtos-service-1.0.0.jar
+      DATA_DIR: /app/data
+    ports:
+      - "8082:8082"
+    volumes:
+      - ./data:/app/data:ro
+
+  cep-service:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-cep
+    restart: unless-stopped
+    environment:
+      JAR_NAME: cep-service-1.0.0.jar
+      DATA_DIR: /app/data
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./data:/app/data:ro
+
+  pagamento-service:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-pagamento
+    restart: unless-stopped
+    environment:
+      <<: *rabbit
+      JAR_NAME: pagamento-service-1.0.0.jar
+    ports:
+      - "8086:8086"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  fiscal-service:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-fiscal
+    restart: unless-stopped
+    environment:
+      <<: *rabbit
+      JAR_NAME: fiscal-service-1.0.0.jar
+    ports:
+      - "8085:8085"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  estoque-service:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-estoque
+    restart: unless-stopped
+    environment:
+      <<: *rabbit
+      JAR_NAME: estoque-service-1.0.0.jar
+      DATA_DIR: /app/data
+    ports:
+      - "8087:8087"
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  email-service:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-email
+    restart: unless-stopped
+    environment:
+      <<: *rabbit
+      JAR_NAME: email-service-1.0.0.jar
+    ports:
+      - "8083:8083"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  entrega-service:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-entrega
+    restart: unless-stopped
+    environment:
+      <<: *rabbit
+      JAR_NAME: entrega-service-1.0.0.jar
+    ports:
+      - "8084:8084"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  gerenciador-eventos:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-gerenciador
+    restart: unless-stopped
+    environment:
+      <<: *rabbit
+      JAR_NAME: gerenciador-eventos-1.0.0.jar
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/ecommerce?replicaSet=rs0
+    ports:
+      - "8088:8088"
+    depends_on: *dependencias
+
+  mongo-event-gateway:
+    image: ecommerce-projeto2:local
+    build: .
+    container_name: ecommerce-gateway
+    restart: unless-stopped
+    environment:
+      <<: *rabbit
+      JAR_NAME: mongo-event-gateway-1.0.0.jar
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/ecommerce?replicaSet=rs0
+    ports:
+      - "8089:8089"
+    depends_on: *dependencias
+
+volumes:
+  rabbitmq-data:
+  mongo-data:

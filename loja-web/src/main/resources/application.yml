@@ -1,0 +1,19 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: loja-web
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/ecommerce?replicaSet=rs0}
+  thymeleaf:
+    cache: false
+
+app:
+  produtos-url: ${PRODUTOS_URL:http://localhost:8082}
+  cep-url: ${CEP_URL:http://localhost:8081}
+
+logging:
+  level:
+    loja: INFO

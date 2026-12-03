@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>br.edu.utfpr.tsin36b</groupId>
+    <artifactId>ecommerce-projeto2</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>ecommerce-projeto2</name>
+    <description>Projeto 2 - Integracao de Sistemas Legados com Event Stream e RabbitMQ</description>
+
+    <properties>
+        <java.version>17</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <modules>
+        <module>common</module>
+        <module>loja-web</module>
+        <module>produtos-service</module>
+        <module>cep-service</module>
+        <module>pagamento-service</module>
+        <module>fiscal-service</module>
+        <module>estoque-service</module>
+        <module>email-service</module>
+        <module>entrega-service</module>
+        <module>gerenciador-eventos</module>
+        <module>mongo-event-gateway</module>
+    </modules>
+</project>
