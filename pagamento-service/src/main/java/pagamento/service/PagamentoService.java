@@ -11,9 +11,7 @@ import org.springframework.stereotype.Service;
 import pagamento.exception.PagamentoRecusadoException;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 @Service
 public class PagamentoService {
@@ -21,7 +19,6 @@ public class PagamentoService {
     private static final Logger log = LoggerFactory.getLogger(PagamentoService.class);
 
     private final RabbitTemplate rabbitTemplate;
-    private final List<PagamentoProcessado> processados = new CopyOnWriteArrayList<>();
 
     public PagamentoService(RabbitTemplate rabbitTemplate) {
         this.rabbitTemplate = rabbitTemplate;
@@ -53,9 +50,6 @@ public class PagamentoService {
 
         rabbitTemplate.convertAndSend(RabbitNames.EXCHANGE, RabbitNames.RK_FISCAL, aprovado);
 
-        processados.add(new PagamentoProcessado(
-                compra.compraId(), "APROVADO", codigoTransacao, compra.valorTotal(), Instant.now()));
-
         log.info("Pagamento aprovado para a compra {}. Transacao {}. Eventos publicados.",
                 compra.compraId(), codigoTransacao);
     }
@@ -73,18 +67,5 @@ public class PagamentoService {
                 corpo,
                 "RESULTADO_PAGAMENTO",
                 Instant.now());
-    }
-
-    public List<PagamentoProcessado> listar() {
-        return List.copyOf(processados);
-    }
-
-    public record PagamentoProcessado(
-            String compraId,
-            String status,
-            String codigoTransacao,
-            Double valor,
-            Instant processadoEm
-    ) {
     }
 }

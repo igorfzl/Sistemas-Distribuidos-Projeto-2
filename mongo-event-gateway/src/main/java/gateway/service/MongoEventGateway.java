@@ -28,8 +28,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 
 @Service
 public class MongoEventGateway {
@@ -40,8 +38,6 @@ public class MongoEventGateway {
     private final MongoTemplate mongoTemplate;
     private final RabbitTemplate rabbitTemplate;
     private final AtomicBoolean executando = new AtomicBoolean(true);
-    private final AtomicLong eventosPublicados = new AtomicLong();
-    private final AtomicReference<Instant> ultimoEvento = new AtomicReference<>();
 
     public MongoEventGateway(MongoTemplate mongoTemplate, RabbitTemplate rabbitTemplate) {
         this.mongoTemplate = mongoTemplate;
@@ -122,8 +118,6 @@ public class MongoEventGateway {
             rabbitTemplate.convertAndSend(RabbitNames.EXCHANGE, RabbitNames.RK_EMAIL,
                     emailConfirmacao(compra));
 
-            eventosPublicados.incrementAndGet();
-            ultimoEvento.set(Instant.now());
             log.info("Evento da compra {} publicado em {}.", compra.getId(), RabbitNames.FILA_PAGAMENTO);
         } catch (Exception e) {
             log.error("Falha ao publicar evento da compra {}: {}", compra.getId(), e.getMessage());
@@ -153,14 +147,6 @@ public class MongoEventGateway {
                 corpo,
                 "CONFIRMACAO_COMPRA",
                 Instant.now());
-    }
-
-    public long getEventosPublicados() {
-        return eventosPublicados.get();
-    }
-
-    public Instant getUltimoEvento() {
-        return ultimoEvento.get();
     }
 
     private void dormir(long millis) {

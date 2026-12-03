@@ -81,8 +81,4 @@ public class EstoqueService {
         log.info("Estoque baixado. Compra {} marcada como concluida em {}.",
                 nota.compraId(), RabbitNames.FILA_COMPRA_CONCLUIDA);
     }
-
-    public synchronized List<ProdutoEstoque> listar() {
-        return List.copyOf(produtos.values());
-    }
 }

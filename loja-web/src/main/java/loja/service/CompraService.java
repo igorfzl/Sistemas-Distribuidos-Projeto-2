@@ -129,8 +129,4 @@ public class CompraService {
     public Compra buscar(String id) {
         return compraRepository.findById(id).orElse(null);
     }
-
-    public List<Compra> listar() {
-        return compraRepository.findAll();
-    }
 }
