@@ -5,7 +5,6 @@ import loja.client.CepClient;
 import loja.client.ProdutoClient;
 import loja.dto.CepView;
 import loja.dto.CompraForm;
-import loja.dto.ProdutoView;
 import loja.service.CompraService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
