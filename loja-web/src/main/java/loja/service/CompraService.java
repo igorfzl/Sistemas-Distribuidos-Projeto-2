@@ -115,10 +115,17 @@ public class CompraService {
         try {
             String normalizado = valorSimulado.trim()
                     .replace("R$", "")
-                    .replace(".", "")
-                    .replace(",", ".")
-                    .trim();
+                    .replace(" ", "");
+
+            if (normalizado.contains(",")) {
+                normalizado = normalizado.replace(".", "").replace(",", ".");
+            }
+
             double valor = Double.parseDouble(normalizado);
+            if (!Double.isFinite(valor)) {
+                throw new NumberFormatException();
+            }
+
             log.warn("Valor total sobrescrito para simulacao: {}", valor);
             return valor;
         } catch (NumberFormatException e) {

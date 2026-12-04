@@ -28,7 +28,9 @@ public class PagamentoService {
         log.info("Processando pagamento da compra {} no valor de R$ {}",
                 compra.compraId(), compra.valorTotal());
 
-        if (compra.valorTotal() == null || compra.valorTotal() < 0) {
+        if (compra.valorTotal() == null
+                || !Double.isFinite(compra.valorTotal())
+                || compra.valorTotal() < 0) {
             throw new PagamentoRecusadoException(
                     "Pagamento recusado: valor invalido para a compra " + compra.compraId()
                             + " (R$ " + compra.valorTotal() + ")");

@@ -100,7 +100,8 @@
         <span th:text="'ID completo: ' + ${compra.id}"></span>
     </p>
 
-    <div class="status-card" id="status-card" th:classappend="${compra.status.name().toLowerCase()}">
+    <div class="status-card" id="status-card"
+         th:classappend="${compra.status.name() == 'CONCLUIDA' ? 'concluida' : (compra.status.name() == 'PAGAMENTO_FALHOU' ? 'falhou' : 'aguardando')}">
         <div class="status-label">Status da compra</div>
         <div class="status-valor" id="status-valor">
             <span class="spinner" id="spinner"></span>
@@ -111,7 +112,9 @@
         </div>
     </div>
 
-    <div class="destaque falha" id="motivo-falha" th:if="${compra.motivoFalha}" th:text="${compra.motivoFalha}"></div>
+    <div class="destaque falha" id="motivo-falha"
+         th:style="${compra.motivoFalha} ? '' : 'display:none'"
+         th:text="${compra.motivoFalha}"></div>
 
     <h2>Itens</h2>
     <table>
@@ -156,18 +159,21 @@
         </div>
     </div>
 
-    <div class="destaque" id="nota-fiscal" th:if="${compra.numeroNota}">
+    <div class="destaque" id="nota-fiscal"
+         th:style="${compra.numeroNota} ? '' : 'display:none'">
         <strong>Nota fiscal:</strong>
         <span th:text="${compra.numeroNota}">000000000</span> —
         chave <span th:text="${compra.chaveAcesso}">chave</span>
     </div>
 
-    <div class="destaque" id="rastreio" th:if="${compra.codigoRastreio}">
+    <div class="destaque" id="rastreio"
+         th:style="${compra.codigoRastreio} ? '' : 'display:none'">
         <strong>Entrega:</strong> código de rastreio
         <span th:text="${compra.codigoRastreio}">BR000</span>
     </div>
 
-    <div class="destaque" id="concluida-info" th:if="${compra.status.name() == 'CONCLUIDA'}">
+    <div class="destaque" id="concluida-info"
+         th:style="${compra.status.name() == 'CONCLUIDA'} ? '' : 'display:none'">
         Compra concluída: nota fiscal gerada, estoque baixado, status atualizado pelo Gerenciador de Eventos
         e entrega registrada. Os e-mails do fluxo foram enviados pelo serviço de e-mail.
     </div>
@@ -193,10 +199,16 @@
         CONCLUIDA: 'Fluxo concluído: nota fiscal gerada, estoque baixado e entrega registrada.'
     };
 
+    const classes = {
+        AGUARDANDO_PAGAMENTO: 'aguardando',
+        PAGAMENTO_FALHOU: 'falhou',
+        CONCLUIDA: 'concluida'
+    };
+
     function atualizarStatus(compra) {
         const card = document.getElementById('status-card');
         card.classList.remove('aguardando', 'concluida', 'falhou');
-        card.classList.add(compra.status.toLowerCase());
+        card.classList.add(classes[compra.status] || 'aguardando');
 
         document.getElementById('status-texto').textContent = descricoes[compra.status] || compra.status;
         document.getElementById('status-detalhe').textContent = detalhes[compra.status] || '';
@@ -232,7 +244,7 @@
     }
 
     function consultar() {
-        fetch('/api/pedidos/' + compraId)
+        fetch('/api/pedidos/' + compraId, { cache: 'no-store' })
             .then(function (response) { return response.json(); })
             .then(function (compra) {
                 atualizarStatus(compra);
