@@ -114,9 +114,9 @@ public class MongoEventGateway {
                     compra.getNumeroCartao(),
                     compra.getCriadoEm());
 
-            rabbitTemplate.convertAndSend(RabbitNames.EXCHANGE, RabbitNames.RK_PAGAMENTO, evento);
             rabbitTemplate.convertAndSend(RabbitNames.EXCHANGE, RabbitNames.RK_EMAIL,
                     emailConfirmacao(compra));
+            rabbitTemplate.convertAndSend(RabbitNames.EXCHANGE, RabbitNames.RK_PAGAMENTO, evento);
 
             log.info("Evento da compra {} publicado em {}.", compra.getId(), RabbitNames.FILA_PAGAMENTO);
         } catch (Exception e) {

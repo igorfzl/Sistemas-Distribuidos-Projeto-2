@@ -18,6 +18,12 @@ Trabalho 2 de Arquitetura de Sistemas Distribuídos
 | gerenciador-eventos | 8088 | Atualiza o status da compra |
 
 
+## Arquitetura
+
+- **Coreografia:** a Loja Web grava a compra no MongoDB; o `mongo-event-gateway` observa o change stream e publica os eventos no RabbitMQ. Pagamento, fiscal, estoque e entrega reagem e publicam o próximo evento.
+- **Orquestração:** o `gerenciador-eventos` centraliza a conclusão. Ao receber `fila.compra.concluida`, atualiza o status, publica o e-mail da nota fiscal e solicita a entrega. Ao receber a DLQ, marca `PAGAMENTO_FALHOU` e envia o e-mail de recusa.
+
+
 ## Filas
 
 | Fila | Conteúdo |
