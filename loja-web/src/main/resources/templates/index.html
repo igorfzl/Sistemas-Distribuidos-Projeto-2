@@ -202,13 +202,14 @@
         </div>
 
         <div class="simulacao">
-            <label for="valorSimulado">Valor total simulado (opcional — teste da DLQ)</label>
+            <label for="valorSimulado">Valor pago simulado (opcional — teste da DLQ)</label>
             <input type="text" id="valorSimulado" th:field="*{valorSimulado}"
                    placeholder="Deixe vazio para usar o total do carrinho">
             <div class="hint">
-                Informe um valor <strong>negativo</strong> (ex.: <code>-1,00</code>) para simular
-                falha no pagamento. Após as tentativas, a mensagem vai para
-                <code>fila.pagamento.dlq</code> e o status vira “Pagamento recusado”.
+                Informe um valor <strong>negativo</strong> (ex.: <code>-1,00</code>) ou
+                <strong>menor que o total do carrinho</strong> para simular falha no pagamento.
+                Após as tentativas, a mensagem vai para <code>fila.pagamento.dlq</code> e o
+                status vira “Pagamento recusado”.
             </div>
         </div>
 

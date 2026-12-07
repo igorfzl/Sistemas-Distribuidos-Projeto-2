@@ -3,6 +3,7 @@ package pagamento.service;
 import common.config.RabbitNames;
 import common.event.CompraCriadaEvent;
 import common.event.EmailEvent;
+import common.event.ItemCompra;
 import common.event.PagamentoAprovadoEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +37,14 @@ public class PagamentoService {
                             + " (R$ " + compra.valorTotal() + ")");
         }
 
+        double totalEsperado = calcularTotalEsperado(compra);
+        if (compra.valorTotal() + 0.01 < totalEsperado) {
+            throw new PagamentoRecusadoException(
+                    "Pagamento recusado: valor pago (R$ " + compra.valorTotal()
+                            + ") insuficiente para a compra " + compra.compraId()
+                            + " (total esperado R$ " + totalEsperado + ")");
+        }
+
         String codigoTransacao = UUID.randomUUID().toString();
         PagamentoAprovadoEvent aprovado = new PagamentoAprovadoEvent(
                 UUID.randomUUID().toString(),
@@ -54,6 +63,21 @@ public class PagamentoService {
 
         log.info("Pagamento aprovado para a compra {}. Transacao {}. Eventos publicados.",
                 compra.compraId(), codigoTransacao);
+    }
+
+    private double calcularTotalEsperado(CompraCriadaEvent compra) {
+        if (compra.itens() == null) {
+            return 0.0;
+        }
+
+        double total = 0.0;
+        for (ItemCompra item : compra.itens()) {
+            if (item.getPreco() == null || item.getQuantidade() == null) {
+                continue;
+            }
+            total += item.getPreco() * item.getQuantidade();
+        }
+        return total;
     }
 
     private EmailEvent emailResultado(CompraCriadaEvent compra, String codigoTransacao) {
