@@ -30,6 +30,12 @@ Trabalho 2 de Arquitetura de Sistemas Distribuídos
 | `fila.entrega` | Solicitação de entrega |
 | `fila.email` | E-mails do fluxo |
 
+## Regras de pagamento
+
+- O valor pago é comparado ao total do carrinho (soma de preço × quantidade).
+- Valor negativo, inválido ou menor que o total é recusado.
+- Após as tentativas, a mensagem vai para `fila.pagamento.dlq` e o status vira `PAGAMENTO_FALHOU`.
+
 Executar:
 ```bash
 docker compose up -d --build
